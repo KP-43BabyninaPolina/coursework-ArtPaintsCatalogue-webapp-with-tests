@@ -34,9 +34,9 @@ public class BrandConfiguration : IEntityTypeConfiguration<Brand>
         }, new Brand
         {
             Id = 2,
-            Name = "Selenium Seed Brand",
-            Country = "Ukraine",
-            Description = "Seed brand without paints for UI testing"
+            Name = "Winsor & Newton",
+            Country = "United Kingdom",
+            Description = "British manufacturer of fine-art materials"
         });
     }
 }

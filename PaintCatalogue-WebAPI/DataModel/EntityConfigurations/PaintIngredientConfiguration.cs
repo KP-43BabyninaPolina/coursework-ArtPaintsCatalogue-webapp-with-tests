@@ -31,6 +31,11 @@ public class PaintIngredientConfiguration : IEntityTypeConfiguration<PaintIngred
             PaintId = 1,
             PigmentId = 1,
             IsPrimary = true
+        }, new PaintIngredient
+        {
+            PaintId = 2,
+            PigmentId = 2,
+            IsPrimary = true
         });
     }
 }

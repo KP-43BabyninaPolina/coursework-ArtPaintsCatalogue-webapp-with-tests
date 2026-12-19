@@ -49,13 +49,24 @@ public class PaintConfiguration : IEntityTypeConfiguration<Paint>
         {
             Id = 1,
             ColorCode = "715",
-            ColorName = "Ultramarine",
+            ColorName = "Ultramarine Blue",
             Type = PaintType.Watercolor,
             Price = 153.0m,
             Volume = 10,
             Lightfastness = 3,
             Transparency = Transparency.SemiTransparent,
             BrandId = 1
+        }, new Paint
+        {
+            Id = 2,
+            ColorCode = "094",
+            ColorName = "Cadmium Red",
+            Type = PaintType.Watercolor,
+            Price = 325.0m,
+            Volume = 5,
+            Lightfastness = 5,
+            Transparency = Transparency.Opaque,
+            BrandId = 2
         });
     }
 }

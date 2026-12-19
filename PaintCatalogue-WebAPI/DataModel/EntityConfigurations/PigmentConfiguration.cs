@@ -37,38 +37,38 @@ public class PigmentConfiguration : IEntityTypeConfiguration<Pigment>
         }, new Pigment
         {
             Id = 2,
-            Code = "NBr901",
-            Name = "Selenium Natural Brown",
-            IsNatural = true
+            Code = "PR108",
+            Name = "Cadmium Red",
+            IsNatural = false
         }, new Pigment
         {
             Id = 3,
-            Code = "PB902",
-            Name = "Selenium Synthetic Blue",
+            Code = "PY35",
+            Name = "Cadmium Yellow",
             IsNatural = false
         }, new Pigment
         {
             Id = 4,
-            Code = "NBr903",
-            Name = "Selenium Natural Umber",
-            IsNatural = true
-        }, new Pigment
-        {
-            Id = 5,
-            Code = "PB904",
-            Name = "Selenium Synthetic Red",
+            Code = "PB28",
+            Name = "Cobalt Blue",
             IsNatural = false
         }, new Pigment
         {
+            Id = 5,
+            Code = "PBr7",
+            Name = "Burnt Sienna",
+            IsNatural = true
+        }, new Pigment
+        {
             Id = 6,
-            Code = "NBr905",
-            Name = "Selenium Natural Ochre",
+            Code = "PY43",
+            Name = "Yellow Ochre",
             IsNatural = true
         }, new Pigment
         {
             Id = 7,
-            Code = "PY906",
-            Name = "Selenium Synthetic Yellow",
+            Code = "PG18",
+            Name = "Viridian Green",
             IsNatural = false
         });
     }

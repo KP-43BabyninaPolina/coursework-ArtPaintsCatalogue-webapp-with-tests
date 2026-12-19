@@ -51,9 +51,9 @@ namespace PaintCatalogue_WebAPI.Migrations
                         new
                         {
                             Id = 2,
-                            Country = "Ukraine",
-                            Description = "Seed brand without paints for UI testing",
-                            Name = "Selenium Seed Brand"
+                            Country = "United Kingdom",
+                            Description = "British manufacturer of fine-art materials",
+                            Name = "Winsor & Newton"
                         });
                 });
 
@@ -103,12 +103,24 @@ namespace PaintCatalogue_WebAPI.Migrations
                             Id = 1,
                             BrandId = 1,
                             ColorCode = "715",
-                            ColorName = "Ultramarine",
+                            ColorName = "Ultramarine Blue",
                             Lightfastness = 3,
                             Price = 153.0m,
                             Transparency = 1,
                             Type = 0,
                             Volume = 10
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BrandId = 2,
+                            ColorCode = "094",
+                            ColorName = "Cadmium Red",
+                            Lightfastness = 5,
+                            Price = 325.0m,
+                            Transparency = 0,
+                            Type = 0,
+                            Volume = 5
                         });
                 });
 
@@ -138,6 +150,12 @@ namespace PaintCatalogue_WebAPI.Migrations
                         {
                             PaintId = 1,
                             PigmentId = 1,
+                            IsPrimary = true
+                        },
+                        new
+                        {
+                            PaintId = 2,
+                            PigmentId = 2,
                             IsPrimary = true
                         });
                 });
@@ -179,44 +197,44 @@ namespace PaintCatalogue_WebAPI.Migrations
                         new
                         {
                             Id = 2,
-                            Code = "NBr901",
-                            IsNatural = true,
-                            Name = "Selenium Natural Brown"
+                            Code = "PR108",
+                            IsNatural = false,
+                            Name = "Cadmium Red"
                         },
                         new
                         {
                             Id = 3,
-                            Code = "PB902",
+                            Code = "PY35",
                             IsNatural = false,
-                            Name = "Selenium Synthetic Blue"
+                            Name = "Cadmium Yellow"
                         },
                         new
                         {
                             Id = 4,
-                            Code = "NBr903",
-                            IsNatural = true,
-                            Name = "Selenium Natural Umber"
+                            Code = "PB28",
+                            IsNatural = false,
+                            Name = "Cobalt Blue"
                         },
                         new
                         {
                             Id = 5,
-                            Code = "PB904",
-                            IsNatural = false,
-                            Name = "Selenium Synthetic Red"
+                            Code = "PBr7",
+                            IsNatural = true,
+                            Name = "Burnt Sienna"
                         },
                         new
                         {
                             Id = 6,
-                            Code = "NBr905",
+                            Code = "PY43",
                             IsNatural = true,
-                            Name = "Selenium Natural Ochre"
+                            Name = "Yellow Ochre"
                         },
                         new
                         {
                             Id = 7,
-                            Code = "PY906",
+                            Code = "PG18",
                             IsNatural = false,
-                            Name = "Selenium Synthetic Yellow"
+                            Name = "Viridian Green"
                         });
                 });
 

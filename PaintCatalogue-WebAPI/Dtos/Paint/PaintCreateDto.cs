@@ -5,7 +5,7 @@ namespace PaintCatalogue_WebAPI.Dtos.Paint;
 public class PaintCreateDto
 {
     /// <summary>
-    /// Unique per Brand color identifier consisting of 3 digits. 
+    /// Color identifier consisting of 3 digits.
     /// </summary>
     public string ColorCode { get; set; } = null!;
     
@@ -40,4 +40,6 @@ public class PaintCreateDto
     /// Identifier of the paint producer Brand.
     /// </summary>
     public int BrandId { get; set; }
+
+    public List<PaintIngredientInputDto> Ingredients { get; set; } = [];
 }

@@ -66,11 +66,13 @@ public static class CatalogueServiceCollectionExtensions
     public static IServiceCollection AddRepositories(this IServiceCollection services) => services
         .AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>))
         .AddScoped<IPaintRepository, PaintRepository>()
-        .AddScoped<IBrandRepository, BrandRepository>();
+        .AddScoped<IBrandRepository, BrandRepository>()
+        .AddScoped<IPigmentRepository, PigmentRepository>();
 
     public static IServiceCollection AddCatalogueServices(this IServiceCollection services) => services
         .AddScoped<IBrandService, BrandService>()
-        .AddScoped<IPaintService, PaintService>();
+        .AddScoped<IPaintService, PaintService>()
+        .AddScoped<IPigmentService, PigmentService>();
 
 
     public static IServiceCollection AddValidatedOptions(this IServiceCollection services)

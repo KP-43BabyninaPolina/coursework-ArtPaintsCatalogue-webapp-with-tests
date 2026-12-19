@@ -9,6 +9,8 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 interface PaintsSectionProps {
     initialBrandFilter: number | null;
     onClearInitialBrandFilter: () => void;
+    initialPigmentFilter: number | null;
+    onClearInitialPigmentFilter: () => void;
 }
 
 /**
@@ -17,12 +19,17 @@ interface PaintsSectionProps {
 export function PaintsSection({
                                   initialBrandFilter,
                                   onClearInitialBrandFilter,
+                                  initialPigmentFilter,
+                                  onClearInitialPigmentFilter,
                               }: Readonly<PaintsSectionProps>) {
     const {
         paints,
         brands,
+        pigments,
         selectedBrandFilter,
         changeBrandFilter,
+        selectedNaturalnessFilter,
+        changeNaturalnessFilter,
         loading,
         submitting,
         error,
@@ -41,7 +48,12 @@ export function PaintsSection({
         cancelConfirm,
         deletePaintById,
         deleteAllPaints,
-    } = usePaints(initialBrandFilter, onClearInitialBrandFilter);
+    } = usePaints(
+        initialBrandFilter,
+        onClearInitialBrandFilter,
+        initialPigmentFilter,
+        onClearInitialPigmentFilter,
+    );
 
     const defaultBrandId = brands[0]?.id ?? 0;
 
@@ -53,6 +65,7 @@ export function PaintsSection({
                 <PaintForm
                     key={`${editingPaint?.id ?? 'create'}-${defaultBrandId}`}
                     brands={brands}
+                    pigments={pigments}
                     defaultBrandId={defaultBrandId}
                     initialPaint={editingPaint}
                     submitting={submitting}
@@ -93,6 +106,30 @@ export function PaintsSection({
                             <p>
                                 <strong>Package & Price:</strong> {paint.volume} ml — {paint.price.toFixed(2)} UAH
                             </p>
+                            <div className="ingredient-details">
+                                <strong>Pigments:</strong>
+                                {paint.ingredients.length === 0 ? (
+                                    <span className="muted-text"> No pigments recorded.</span>
+                                ) : (
+                                    <ul className="ingredient-details-list">
+                                        {[...paint.ingredients]
+                                            .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.code.localeCompare(b.code))
+                                            .map((ingredient) => (
+                                                <li key={ingredient.pigmentId} data-testid={`paint-detail-pigment-${ingredient.pigmentId}`}>
+                                                    <span className={`badge ${ingredient.isPrimary ? 'badge-primary' : 'badge-pigment'}`}>
+                                                        {ingredient.code} — {ingredient.name}
+                                                    </span>
+                                                    {ingredient.isPrimary && (
+                                                        <span className="badge badge-primary">Primary</span>
+                                                    )}
+                                                    {ingredient.isNatural && (
+                                                        <span className="badge badge-natural">Natural</span>
+                                                    )}
+                                                </li>
+                                            ))}
+                                    </ul>
+                                )}
+                            </div>
                         </div>
                     )}
                 />
@@ -101,9 +138,11 @@ export function PaintsSection({
             <PaintsTable
                 paints={paints}
                 brands={brands}
+                selectedNaturalnessFilter={selectedNaturalnessFilter}
                 selectedBrandFilter={selectedBrandFilter}
                 loading={loading}
                 onFilterChange={changeBrandFilter}
+                onNaturalnessFilterChange={changeNaturalnessFilter}
                 onRefresh={() => refreshData()}
                 onDeleteAll={deleteAllPaints}
                 onEdit={startEdit}

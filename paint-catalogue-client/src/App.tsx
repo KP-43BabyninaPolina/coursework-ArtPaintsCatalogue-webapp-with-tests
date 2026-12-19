@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { BrandsSection } from './features/brands/BrandsSection';
 import { PaintsSection } from './features/paints/PaintsSection';
+import { PigmentsSection } from './features/pigments/PigmentsSection';
 
-type ActiveTab = 'paints' | 'brands';
+type ActiveTab = 'paints' | 'brands' | 'pigments';
 
 /**
  * Root single-page application component with state-driven tab navigation.
@@ -10,9 +11,17 @@ type ActiveTab = 'paints' | 'brands';
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('paints');
   const [brandFilterForPaints, setBrandFilterForPaints] = useState<number | null>(null);
+  const [pigmentFilterForPaints, setPigmentFilterForPaints] = useState<number | null>(null);
 
   const handleViewBrandPaints = (brandId: number) => {
     setBrandFilterForPaints(brandId);
+    setPigmentFilterForPaints(null);
+    setActiveTab('paints');
+  };
+
+  const handleViewPigmentPaints = (pigmentId: number) => {
+    setBrandFilterForPaints(null);
+    setPigmentFilterForPaints(pigmentId);
     setActiveTab('paints');
   };
 
@@ -29,6 +38,8 @@ export function App() {
               <button
                   type="button"
                   className={`tab-btn ${activeTab === 'paints' ? 'active' : ''}`}
+                  data-testid="tab-paints"
+                  aria-current={activeTab === 'paints' ? 'page' : undefined}
                   onClick={() => setActiveTab('paints')}
               >
                 Paints
@@ -36,12 +47,28 @@ export function App() {
               <button
                   type="button"
                   className={`tab-btn ${activeTab === 'brands' ? 'active' : ''}`}
+                  data-testid="tab-brands"
+                  aria-current={activeTab === 'brands' ? 'page' : undefined}
                   onClick={() => {
                     setBrandFilterForPaints(null);
+                    setPigmentFilterForPaints(null);
                     setActiveTab('brands');
                   }}
               >
                 Brands
+              </button>
+              <button
+                  type="button"
+                  className={`tab-btn ${activeTab === 'pigments' ? 'active' : ''}`}
+                  data-testid="tab-pigments"
+                  aria-current={activeTab === 'pigments' ? 'page' : undefined}
+                  onClick={() => {
+                    setBrandFilterForPaints(null);
+                    setPigmentFilterForPaints(null);
+                    setActiveTab('pigments');
+                  }}
+              >
+                Pigments
               </button>
             </nav>
           </div>
@@ -50,12 +77,15 @@ export function App() {
         <main className="main-content">
           {activeTab === 'paints' ? (
               <PaintsSection
-                  key={brandFilterForPaints ?? 'all'}
                   initialBrandFilter={brandFilterForPaints}
                   onClearInitialBrandFilter={() => setBrandFilterForPaints(null)}
+                  initialPigmentFilter={pigmentFilterForPaints}
+                  onClearInitialPigmentFilter={() => setPigmentFilterForPaints(null)}
               />
-          ) : (
+          ) : activeTab === 'brands' ? (
               <BrandsSection onViewBrandPaints={handleViewBrandPaints} />
+          ) : (
+              <PigmentsSection onViewPigmentPaints={handleViewPigmentPaints} />
           )}
         </main>
       </div>

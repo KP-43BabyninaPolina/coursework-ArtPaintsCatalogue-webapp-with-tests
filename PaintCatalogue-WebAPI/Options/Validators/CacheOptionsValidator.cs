@@ -9,8 +9,10 @@ public class CacheOptionsValidator : IValidateOptions<CacheOptions>
         var failures = new List<string>();
 
         ValidateEntry(nameof(options.Brands), options.Brands, failures);
+        ValidateEntry(nameof(options.Pigments), options.Pigments, failures);
         ValidateEntry(nameof(options.Paints), options.Paints, failures);
         ValidateEntry(nameof(options.BrandPaints), options.BrandPaints, failures);
+        ValidateEntry(nameof(options.PigmentPaints), options.PigmentPaints, failures);
 
         return failures.Count > 0
             ? ValidateOptionsResult.Fail(failures)

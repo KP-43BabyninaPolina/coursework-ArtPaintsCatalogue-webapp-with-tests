@@ -38,11 +38,38 @@ export interface BrandShortOutputDto {
     name: string;
 }
 
+// ---------- pigments ----------
+
+/** Model for creating and updating a pigment. Naturalness is derived from its code by the API. */
+export interface PigmentCreateDto {
+    code: string;
+    name: string;
+}
+
+/** Full output model of a pigment. */
+export interface PigmentOutputDto extends PigmentCreateDto {
+    id: number;
+    isNatural: boolean;
+}
+
+/** Paint ingredient selection sent when creating or updating a paint. */
+export interface PaintIngredientInputDto {
+    pigmentId: number;
+    isPrimary: boolean;
+}
+
+/** Paint ingredient details returned with a paint. */
+export interface PaintIngredientOutputDto extends PaintIngredientInputDto {
+    code: string;
+    name: string;
+    isNatural: boolean;
+}
+
 // ---------- paints ----------
 
 /** Model for creating (POST /api/paints) and updating (PUT /api/paints/{id}) paints. */
 export interface PaintCreateDto {
-    /** Exactly 3 digits (e.g. "715"), unique per brand. */
+    /** Exactly 3 digits (e.g. "715"). */
     colorCode: string;
     colorName: string;
     type: PaintType;
@@ -54,6 +81,7 @@ export interface PaintCreateDto {
     lightfastness: number;
     transparency: Transparency;
     brandId: number;
+    ingredients: PaintIngredientInputDto[];
 }
 
 /** Full output model for Paint with composed full title and shortened Brand. */
@@ -67,6 +95,7 @@ export interface PaintOutputDto {
     volume: number;
     lightfastness: number;
     transparency: Transparency;
+    ingredients: PaintIngredientOutputDto[];
     /** Auto generated on server (e.g. "Rosa Watercolor, Ultramarine, 10ml tube"). */
     fullTitle: string;
 }

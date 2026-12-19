@@ -23,4 +23,6 @@ public class Paint : IEntity<int>
     public int BrandId { get; set; }
 
     public Brand Brand { get; set; } = null!;
+
+    public ICollection<PaintIngredient> PaintIngredients { get; set; } = [];
 }

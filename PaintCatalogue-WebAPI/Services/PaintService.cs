@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
@@ -17,6 +16,7 @@ public class PaintService : IPaintService
 {
     private readonly IPaintRepository _paints;
     private readonly IBrandRepository _brands;
+    private readonly IPigmentRepository _pigments;
     private readonly IMapper _mapper;
     private readonly IDistributedCache _cache;
     private readonly ILogger<PaintService> _logger;
@@ -25,6 +25,7 @@ public class PaintService : IPaintService
     public PaintService(
         IPaintRepository paints,
         IBrandRepository brands,
+        IPigmentRepository pigments,
         IMapper mapper,
         IDistributedCache cache,
         ILogger<PaintService> logger,
@@ -32,33 +33,35 @@ public class PaintService : IPaintService
     {
         _paints = paints;
         _brands = brands;
+        _pigments = pigments;
         _mapper = mapper;
         _cache = cache;
         _logger = logger;
         _cacheOptions = cacheOptions.Value;
     }
 
-    public async Task<IEnumerable<PaintOutputDto>> GetAllAsync()
+    public Task<IEnumerable<PaintOutputDto>> GetAllAsync() => GetAllAsync(null);
+
+    public async Task<IEnumerable<PaintOutputDto>> GetAllAsync(bool? isNatural)
     {
         var cached = await _cache.GetRecordAsync<List<PaintOutputDto>>(CacheKeys.AllPaints);
         if (cached is not null)
         {
             _logger.LogCacheHit(CacheKeys.AllPaints);
-            return cached;
+            return FilterByNaturalness(cached, isNatural);
         }
 
         _logger.LogCacheMiss(CacheKeys.AllPaints);
 
-        var result = await _paints.GetAll()
-            .ProjectTo<PaintOutputDto>(_mapper.ConfigurationProvider)
-            .ToListAsync();
+        var paints = await _paints.GetAll().ToListAsync();
+        var result = _mapper.Map<List<PaintOutputDto>>(paints);
 
         await _cache.SetRecordAsync(
             CacheKeys.AllPaints,
             result,
             _cacheOptions.Paints.ToDistributedCacheOptions());
         
-        return result;
+        return FilterByNaturalness(result, isNatural);
     }
 
     public async Task<PaintOutputDto?> GetByIdAsync(int id)
@@ -103,16 +106,31 @@ public class PaintService : IPaintService
                 StatusCode: StatusCodes.Status400BadRequest);
         }
 
+        var (pigments, missingPigmentIds) = await GetPigmentsAsync(dto.Ingredients);
+        if (missingPigmentIds.Count > 0)
+        {
+            return MissingPigmentsResult(missingPigmentIds);
+        }
+
         var entity = _mapper.Map<Paint>(dto);
         entity.Brand = brand;
+        foreach (var ingredientDto in dto.Ingredients)
+        {
+            entity.PaintIngredients.Add(new PaintIngredient
+            {
+                PigmentId = ingredientDto.PigmentId,
+                IsPrimary = ingredientDto.IsPrimary,
+                Pigment = pigments.Single(p => p.Id == ingredientDto.PigmentId)
+            });
+        }
 
         await _paints.AddAsync(entity);
         _logger.LogEntityCreated(nameof(Paint), entity.Id);
 
-        await _cache.RemoveAsync(CacheKeys.AllPaints);
-        await _cache.RemoveAsync(CacheKeys.PaintsByBrand(dto.BrandId));
-        _logger.LogCacheInvalidated(CacheKeys.AllPaints);
-        _logger.LogCacheInvalidated(CacheKeys.PaintsByBrand(dto.BrandId));
+        await InvalidatePaintCachesAsync(
+            [],
+            [dto.BrandId],
+            dto.Ingredients.Select(i => i.PigmentId));
 
         var output = _mapper.Map<PaintOutputDto>(entity);
         return new ServiceResult<PaintOutputDto>(true, output);
@@ -143,7 +161,15 @@ public class PaintService : IPaintService
                 StatusCode: StatusCodes.Status400BadRequest);
         }
 
+        var (pigments, missingPigmentIds) = await GetPigmentsAsync(dto.Ingredients);
+        if (missingPigmentIds.Count > 0)
+        {
+            return MissingPigmentsResult(missingPigmentIds);
+        }
+
         var previousBrandId = existing.BrandId;
+        var previousPigmentIds = existing.PaintIngredients.Select(i => i.PigmentId).ToList();
+        SynchronizeIngredients(existing, dto.Ingredients, pigments);
 
         _mapper.Map(dto, existing);
         existing.Brand = brand;
@@ -151,12 +177,10 @@ public class PaintService : IPaintService
         await _paints.UpdateAsync(existing);
         _logger.LogEntityUpdated(nameof(Paint), id);
 
-        await _cache.RemoveAsync(CacheKeys.AllPaints);
-        await _cache.RemoveAsync(CacheKeys.PaintsByBrand(previousBrandId));
-        if (previousBrandId != dto.BrandId)
-        {
-            await _cache.RemoveAsync(CacheKeys.PaintsByBrand(dto.BrandId));
-        }
+        await InvalidatePaintCachesAsync(
+            [id],
+            [previousBrandId, dto.BrandId],
+            previousPigmentIds.Concat(dto.Ingredients.Select(i => i.PigmentId)));
 
         _logger.LogCacheInvalidatedForEntity(nameof(Paint), id);
 
@@ -180,12 +204,11 @@ public class PaintService : IPaintService
         }
 
         var brandId = existing.BrandId;
+        var pigmentIds = existing.PaintIngredients.Select(i => i.PigmentId).ToList();
         await _paints.DeleteAsync(existing);
         _logger.LogEntityDeleted(nameof(Paint), id);
 
-        await _cache.RemoveAsync(CacheKeys.AllPaints);
-        await _cache.RemoveAsync(CacheKeys.Paint(id));
-        await _cache.RemoveAsync(CacheKeys.PaintsByBrand(brandId));
+        await InvalidatePaintCachesAsync([id], [brandId], pigmentIds);
 
         _logger.LogCacheInvalidatedForEntity(nameof(Paint), id);
 
@@ -194,25 +217,110 @@ public class PaintService : IPaintService
 
     public async Task<ServiceResult<bool>> DeleteAllAsync()
     {
-        var paintKeys = await _paints.GetAll()
-            .Select(p => new { p.Id, p.BrandId })
-            .ToListAsync();
+        var paints = await _paints.GetAll().ToListAsync();
 
         await _paints.DeleteAllAsync();
-        _logger.LogEntitiesDeletedAll(nameof(Paint), paintKeys.Count);
+        _logger.LogEntitiesDeletedAll(nameof(Paint), paints.Count);
 
-        await _cache.RemoveAsync(CacheKeys.AllPaints);
-        foreach (var paintId in paintKeys.Select(p => p.Id))
-        {
-            await _cache.RemoveAsync(CacheKeys.Paint(paintId));
-        }
-        foreach (var brandId in paintKeys.Select(p => p.BrandId).Distinct())
-        {
-            await _cache.RemoveAsync(CacheKeys.PaintsByBrand(brandId));
-        }
-
-        _logger.LogCacheInvalidated(CacheKeys.AllPaints);
+        await InvalidatePaintCachesAsync(
+            paints.Select(p => p.Id),
+            paints.Select(p => p.BrandId),
+            paints.SelectMany(p => p.PaintIngredients.Select(i => i.PigmentId)));
 
         return new ServiceResult<bool>(true, true);
+    }
+
+    private async Task<(List<Pigment> Pigments, List<int> MissingIds)> GetPigmentsAsync(
+        IEnumerable<PaintIngredientInputDto> ingredients)
+    {
+        var pigmentIds = ingredients.Select(i => i.PigmentId).Distinct().ToList();
+        var pigments = await _pigments.GetByIdsAsync(pigmentIds);
+        var foundIds = pigments.Select(p => p.Id).ToHashSet();
+        var missingIds = pigmentIds.Where(id => !foundIds.Contains(id)).ToList();
+        return (pigments, missingIds);
+    }
+
+    private ServiceResult<PaintOutputDto> MissingPigmentsResult(IEnumerable<int> missingIds)
+    {
+        var errorMessage = ErrorMessages.MissingPigments(missingIds);
+        _logger.LogBusinessConflictGlobal(errorMessage);
+
+        return new ServiceResult<PaintOutputDto>(
+            false,
+            ErrorMessage: errorMessage,
+            StatusCode: StatusCodes.Status400BadRequest);
+    }
+
+    private static void SynchronizeIngredients(
+        Paint paint,
+        IEnumerable<PaintIngredientInputDto> ingredientDtos,
+        IEnumerable<Pigment> pigments)
+    {
+        var inputs = ingredientDtos.ToList();
+        var pigmentById = pigments.ToDictionary(p => p.Id);
+        var desiredIds = inputs.Select(i => i.PigmentId).ToHashSet();
+
+        foreach (var ingredient in paint.PaintIngredients.Where(i => !desiredIds.Contains(i.PigmentId)).ToList())
+        {
+            paint.PaintIngredients.Remove(ingredient);
+        }
+
+        foreach (var input in inputs)
+        {
+            var existing = paint.PaintIngredients.FirstOrDefault(i => i.PigmentId == input.PigmentId);
+            if (existing is not null)
+            {
+                existing.IsPrimary = input.IsPrimary;
+                continue;
+            }
+
+            paint.PaintIngredients.Add(new PaintIngredient
+            {
+                PaintId = paint.Id,
+                PigmentId = input.PigmentId,
+                IsPrimary = input.IsPrimary,
+                Paint = paint,
+                Pigment = pigmentById[input.PigmentId]
+            });
+        }
+    }
+
+    private static IEnumerable<PaintOutputDto> FilterByNaturalness(
+        IEnumerable<PaintOutputDto> paints,
+        bool? isNatural) =>
+        isNatural is null
+            ? paints
+            : paints.Where(p => IsNatural(p) == isNatural.Value);
+
+    private static bool IsNatural(PaintOutputDto paint) =>
+        paint.Ingredients.Count > 0 && paint.Ingredients.All(i => i.IsNatural);
+
+    private async Task InvalidatePaintCachesAsync(
+        IEnumerable<int> paintIds,
+        IEnumerable<int> brandIds,
+        IEnumerable<int> pigmentIds)
+    {
+        await RemoveCacheKeyAsync(CacheKeys.AllPaints);
+
+        foreach (var paintId in paintIds.Distinct())
+        {
+            await RemoveCacheKeyAsync(CacheKeys.Paint(paintId));
+        }
+
+        foreach (var brandId in brandIds.Distinct())
+        {
+            await RemoveCacheKeyAsync(CacheKeys.PaintsByBrand(brandId));
+        }
+
+        foreach (var pigmentId in pigmentIds.Distinct())
+        {
+            await RemoveCacheKeyAsync(CacheKeys.PaintsByPigment(pigmentId));
+        }
+    }
+
+    private async Task RemoveCacheKeyAsync(string key)
+    {
+        await _cache.RemoveAsync(key);
+        _logger.LogCacheInvalidated(key);
     }
 }

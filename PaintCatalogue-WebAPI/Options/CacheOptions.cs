@@ -7,8 +7,10 @@ public class CacheOptions
     public const string SectionName = "CacheSettings";
 
     public CacheEntrySettings Brands { get; set; } = new();
+    public CacheEntrySettings Pigments { get; set; } = new();
     public CacheEntrySettings Paints { get; set; } = new();
     public CacheEntrySettings BrandPaints { get; set; } = new();
+    public CacheEntrySettings PigmentPaints { get; set; } = new();
 }
 
 public class CacheEntrySettings

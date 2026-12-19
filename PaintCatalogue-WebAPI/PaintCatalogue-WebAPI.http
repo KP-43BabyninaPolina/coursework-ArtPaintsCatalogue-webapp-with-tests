@@ -150,3 +150,72 @@ DELETE {{HostAddress}}/api/brands
 GET {{HostAddress}}/api/paints/iii
 Content-Type: application/json
 
+
+### 5.1. Attempt to create the seeded PB29 pigment (duplicate code: 409)
+POST {{HostAddress}}/api/pigments
+Content-Type: application/json
+
+{
+  "code": "PB29",
+  "name": "Ultramarine Blue"
+}
+
+### 5.2. Create a valid natural pigment
+POST {{HostAddress}}/api/pigments
+Content-Type: application/json
+
+{
+  "code": "NBr8",
+  "name": "Burnt Sienna"
+}
+
+### 5.3. Attempt to create a duplicate pigment code (409)
+POST {{HostAddress}}/api/pigments
+Content-Type: application/json
+
+{
+  "code": "NBr8",
+  "name": "Duplicate Burnt Sienna"
+}
+
+### 5.4. Attempt to create a paint with two primary pigments (400)
+POST {{HostAddress}}/api/paints
+Content-Type: application/json
+
+{
+  "colorName": "Invalid two-primary mix",
+  "type": 0,
+  "transparency": 1,
+  "price": 120.0,
+  "volume": 10,
+  "lightfastness": 3,
+  "colorCode": "716",
+  "brandId": 1,
+  "ingredients": [
+    {
+      "pigmentId": 1,
+      "isPrimary": true
+    },
+    {
+      "pigmentId": 2,
+      "isPrimary": true
+    }
+  ]
+}
+
+### 5.5. Attempt to delete the seeded pigment used by paint 715 (409)
+DELETE {{HostAddress}}/api/pigments/1
+
+### 5.6. Update the newly created pigment's name and code
+PUT {{HostAddress}}/api/pigments/2
+Content-Type: application/json
+
+{
+  "code": "NBr9",
+  "name": "Natural Burnt Sienna"
+}
+
+### 5.7. Get paints that use the seeded pigment
+GET {{HostAddress}}/api/pigments/1/paints
+Content-Type: application/json
+

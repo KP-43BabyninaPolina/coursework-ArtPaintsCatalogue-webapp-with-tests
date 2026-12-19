@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { brandsApi } from '../../api/brandsApi';
 import type { BrandCreateDto, BrandOutputDto } from '../../types/dto';
 
@@ -14,6 +14,7 @@ export function useBrands() {
 
     const [editingBrand, setEditingBrand] = useState<BrandOutputDto | null>(null);
     const [inspectedBrand, setInspectedBrand] = useState<BrandOutputDto | null>(null);
+    const brandsLoadRequest = useRef(0);
 
     const clearFeedback = useCallback(() => {
         setError(null);
@@ -21,15 +22,22 @@ export function useBrands() {
     }, []);
 
     const loadBrands = useCallback(async () => {
+        const requestId = ++brandsLoadRequest.current;
         setLoading(true);
         setError(null);
         try {
             const data = await brandsApi.getAll();
-            setBrands(data);
+            if (requestId === brandsLoadRequest.current) {
+                setBrands(data);
+            }
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to load brands.');
+            if (requestId === brandsLoadRequest.current) {
+                setError(err instanceof Error ? err.message : 'Failed to load brands.');
+            }
         } finally {
-            setLoading(false);
+            if (requestId === brandsLoadRequest.current) {
+                setLoading(false);
+            }
         }
     }, []);
 
@@ -53,6 +61,8 @@ export function useBrands() {
         try {
             if (editingId !== null) {
                 const updated = await brandsApi.update(editingId, dto);
+                brandsLoadRequest.current += 1;
+                setLoading(false);
                 setBrands((prev) => prev.map((b) => (b.id === editingId ? updated : b)));
                 if (inspectedBrand?.id === editingId) {
                     setInspectedBrand(updated);
@@ -61,6 +71,8 @@ export function useBrands() {
                 setSuccessMessage(`Brand #${updated.id} ("${updated.name}") updated successfully.`);
             } else {
                 const created = await brandsApi.create(dto);
+                brandsLoadRequest.current += 1;
+                setLoading(false);
                 setBrands((prev) => [...prev, created]);
                 setSuccessMessage(`Brand #${created.id} ("${created.name}") created successfully.`);
             }
@@ -95,6 +107,8 @@ export function useBrands() {
         clearFeedback();
         try {
             await brandsApi.deleteById(brand.id);
+            brandsLoadRequest.current += 1;
+            setLoading(false);
             setBrands((prev) => prev.filter((b) => b.id !== brand.id));
             if (editingBrand?.id === brand.id) {
                 setEditingBrand(null);
@@ -119,6 +133,8 @@ export function useBrands() {
         clearFeedback();
         try {
             await brandsApi.deleteAll();
+            brandsLoadRequest.current += 1;
+            setLoading(false);
             setBrands([]);
             setInspectedBrand(null);
             setEditingBrand(null);

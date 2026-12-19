@@ -1,7 +1,10 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
 import { brandsApi } from '../../api/brandsApi';
+import { pigmentsApi } from '../../api/pigmentsApi';
 import { paintsApi } from '../../api/paintsApi';
-import type { BrandOutputDto, PaintCreateDto, PaintOutputDto } from '../../types/dto';
+import type { BrandOutputDto, PaintCreateDto, PaintOutputDto, PigmentOutputDto } from '../../types/dto';
+
+type NaturalnessFilter = 'all' | 'natural' | 'synthetic';
 
 /**
  * Encapsulates state management, brand filtering, and Fetch API operations for paints.
@@ -9,12 +12,19 @@ import type { BrandOutputDto, PaintCreateDto, PaintOutputDto } from '../../types
 export function usePaints(
     initialBrandFilter: number | null,
     onClearInitialBrandFilter: () => void,
+    initialPigmentFilter: number | null,
+    onClearInitialPigmentFilter: () => void,
 ) {
     const [paints, setPaints] = useState<PaintOutputDto[]>([]);
     const [brands, setBrands] = useState<BrandOutputDto[]>([]);
+    const [pigments, setPigments] = useState<PigmentOutputDto[]>([]);
     const [selectedBrandFilter, setSelectedBrandFilter] = useState<number | 'all'>(
         initialBrandFilter ?? 'all',
     );
+    const [selectedPigmentFilter, setSelectedPigmentFilter] = useState<number | 'all'>(
+        initialPigmentFilter ?? 'all',
+    );
+    const [selectedNaturalnessFilter, setSelectedNaturalnessFilter] = useState<NaturalnessFilter>('all');
 
     const [loading, setLoading] = useState<boolean>(true);
     const [submitting, setSubmitting] = useState<boolean>(false);
@@ -29,18 +39,25 @@ export function usePaints(
         setSuccessMessage(null);
     }, []);
 
-    const loadData = useCallback(async (brandFilter: number | 'all') => {
+    const loadData = useCallback(async (
+        brandFilter: number | 'all',
+        pigmentFilter: number | 'all',
+    ) => {
         setLoading(true);
         setError(null);
         try {
-            const [brandsData, paintsData] = await Promise.all([
+            const [brandsData, pigmentsData, paintsData] = await Promise.all([
                 brandsApi.getAll(),
-                brandFilter === 'all'
-                    ? paintsApi.getAll()
-                    : brandsApi.getPaintsByBrandId(brandFilter),
+                pigmentsApi.getAll(),
+                brandFilter !== 'all'
+                    ? brandsApi.getPaintsByBrandId(brandFilter)
+                    : pigmentFilter !== 'all'
+                        ? pigmentsApi.getPaintsByPigmentId(pigmentFilter)
+                        : paintsApi.getAll(),
             ]);
 
             setBrands(brandsData);
+            setPigments(pigmentsData);
             setPaints(paintsData);
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Failed to load paints.');
@@ -50,15 +67,55 @@ export function usePaints(
     }, []);
 
     useEffect(() => {
-        void loadData(selectedBrandFilter);
-    }, [loadData, selectedBrandFilter]);
+        if (initialBrandFilter !== null) {
+            setSelectedBrandFilter(initialBrandFilter);
+            setSelectedPigmentFilter('all');
+        }
+    }, [initialBrandFilter]);
+
+    useEffect(() => {
+        if (initialPigmentFilter !== null) {
+            setSelectedPigmentFilter(initialPigmentFilter);
+            setSelectedBrandFilter('all');
+        }
+    }, [initialPigmentFilter]);
+
+    useEffect(() => {
+        void loadData(selectedBrandFilter, selectedPigmentFilter);
+    }, [loadData, selectedBrandFilter, selectedPigmentFilter]);
 
     const changeBrandFilter = (value: string) => {
         clearFeedback();
         if (initialBrandFilter !== null) {
             onClearInitialBrandFilter();
         }
+        if (initialPigmentFilter !== null) {
+            onClearInitialPigmentFilter();
+        }
+        setSelectedPigmentFilter('all');
         setSelectedBrandFilter(value === 'all' ? 'all' : Number.parseInt(value, 10));
+    };
+
+    const changeNaturalnessFilter = (value: string) => {
+        setSelectedNaturalnessFilter(value as NaturalnessFilter);
+    };
+
+    const matchesCurrentFilters = (paint: PaintOutputDto) => {
+        if (selectedBrandFilter !== 'all' && paint.brand.id !== selectedBrandFilter) {
+            return false;
+        }
+        if (selectedPigmentFilter !== 'all' && !paint.ingredients.some((item) => item.pigmentId === selectedPigmentFilter)) {
+            return false;
+        }
+
+        const isNatural = paint.ingredients.length > 0 && paint.ingredients.every((item) => item.isNatural);
+        return selectedNaturalnessFilter === 'all' ||
+            (selectedNaturalnessFilter === 'natural' ? isNatural : !isNatural);
+    };
+
+    const changeNaturalness = (value: string) => {
+        clearFeedback();
+        changeNaturalnessFilter(value);
     };
 
     const startEdit = (paint: PaintOutputDto) => {
@@ -77,11 +134,12 @@ export function usePaints(
         try {
             if (editingId !== null) {
                 const updated = await paintsApi.update(editingId, dto);
-                if (selectedBrandFilter !== 'all' && updated.brand.id !== selectedBrandFilter) {
-                    setPaints((prev) => prev.filter((p) => p.id !== editingId));
-                } else {
-                    setPaints((prev) => prev.map((p) => (p.id === editingId ? updated : p)));
-                }
+                setPaints((previous) => {
+                    const remaining = previous.filter((paint) => paint.id !== editingId);
+                    return matchesCurrentFilters(updated)
+                        ? [...remaining, updated].sort((a, b) => a.id - b.id)
+                        : remaining;
+                });
                 if (inspectedPaint?.id === editingId) {
                     setInspectedPaint(updated);
                 }
@@ -89,7 +147,7 @@ export function usePaints(
                 setSuccessMessage(`Paint #${updated.id} ("${updated.fullTitle}") updated successfully.`);
             } else {
                 const created = await paintsApi.create(dto);
-                if (selectedBrandFilter === 'all' || created.brand.id === selectedBrandFilter) {
+                if (matchesCurrentFilters(created)) {
                     setPaints((prev) => [...prev, created]);
                 }
                 setSuccessMessage(`Paint #${created.id} ("${created.fullTitle}") created successfully.`);
@@ -165,11 +223,16 @@ export function usePaints(
         });
     };
 
+    const visiblePaints = paints.filter(matchesCurrentFilters);
+
     return {
-        paints,
+        paints: visiblePaints,
         brands,
+        pigments,
         selectedBrandFilter,
         changeBrandFilter,
+        selectedNaturalnessFilter,
+        changeNaturalnessFilter: changeNaturalness,
         loading,
         submitting,
         error,
@@ -181,7 +244,7 @@ export function usePaints(
         cancelEdit,
         inspectedPaint,
         setInspectedPaint,
-        refreshData: () => loadData(selectedBrandFilter),
+        refreshData: () => loadData(selectedBrandFilter, selectedPigmentFilter),
         savePaint,
         pendingConfirm,
         confirmPendingAction,

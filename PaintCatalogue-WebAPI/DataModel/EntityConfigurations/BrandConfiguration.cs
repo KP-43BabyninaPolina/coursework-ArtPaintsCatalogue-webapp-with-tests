@@ -31,6 +31,12 @@ public class BrandConfiguration : IEntityTypeConfiguration<Brand>
             Name = "Rosa",
             Country = "Ukraine",
             Description = "High-quality paints for studying"
+        }, new Brand
+        {
+            Id = 2,
+            Name = "Selenium Seed Brand",
+            Country = "Ukraine",
+            Description = "Seed brand without paints for UI testing"
         });
     }
 }

@@ -52,15 +52,22 @@ export function LookupByIdCard<T>({
     return (
         <div className="card">
             <h2>{title}</h2>
-            <form onSubmit={handleSearch} className="inline-form">
+            <form onSubmit={handleSearch} className="inline-form" data-testid={`lookup-${entityLabel.toLowerCase()}-form`}>
                 <input
+                    id={`lookup-${entityLabel.toLowerCase()}-id`}
+                    data-testid={`lookup-${entityLabel.toLowerCase()}-id`}
+                    aria-label={`${entityLabel} ID`}
                     type="number"
                     min={1}
                     value={searchId}
                     onChange={(e) => setSearchId(e.target.value)}
                     placeholder={placeholder}
                 />
-                <button type="submit" className="btn btn-secondary">
+                <button
+                    type="submit"
+                    className="btn btn-secondary"
+                    data-testid={`lookup-${entityLabel.toLowerCase()}-submit`}
+                >
                     {buttonLabel}
                 </button>
             </form>

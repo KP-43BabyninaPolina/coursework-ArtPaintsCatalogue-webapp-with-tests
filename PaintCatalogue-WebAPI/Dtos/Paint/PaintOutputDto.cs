@@ -13,7 +13,7 @@ public class PaintOutputDto
     public BrandShortOutputDto Brand { get; set; } = null!;
     
     /// <summary>
-    /// Unique per Brand color identifier consisting of 3 digits. 
+    /// Color identifier consisting of 3 digits.
     /// </summary>
     public string ColorCode { get; set; } = null!;
     
@@ -48,4 +48,6 @@ public class PaintOutputDto
     /// Auto-composed full commercial title of the paint product.
     /// </summary>
     public string FullTitle { get; set; } = null!;
+
+    public List<PaintIngredientOutputDto> Ingredients { get; set; } = [];
 }

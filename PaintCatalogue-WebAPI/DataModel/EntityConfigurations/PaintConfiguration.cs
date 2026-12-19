@@ -14,7 +14,6 @@ public class PaintConfiguration : IEntityTypeConfiguration<Paint>
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id)
             .ValueGeneratedOnAdd();
-        
 
         builder.Property(p => p.ColorName)
             .IsRequired()
@@ -39,9 +38,9 @@ public class PaintConfiguration : IEntityTypeConfiguration<Paint>
 
         builder.Property(p => p.Lightfastness)
             .IsRequired();
-        
-        builder.HasOne(p => p.Brand)        
-            .WithMany(b => b.Paints)        
+
+        builder.HasOne(p => p.Brand)
+            .WithMany(b => b.Paints)
             .HasForeignKey(p => p.BrandId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);

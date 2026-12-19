@@ -23,9 +23,9 @@ public class PaintController : ControllerBase
     /// <response code="200">All paints (or an empty array) are returned successfully.</response>
     [HttpGet(Name = "GetAllPaints")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<PaintOutputDto>>> Get()
+    public async Task<ActionResult<IEnumerable<PaintOutputDto>>> Get([FromQuery] bool? isNatural)
     {
-        var result = await _paintService.GetAllAsync();
+        var result = await _paintService.GetAllAsync(isNatural);
         return Ok(result);
     }
 
@@ -55,14 +55,18 @@ public class PaintController : ControllerBase
     /// <response code="400">
     /// If the provided paint data is invalid, or if the specified brand ID does not exist in the catalogue.
     /// </response>
+    /// <response code="409">If the color code is already used by a paint of the same brand.</response>
     [HttpPost(Name = "CreatePaint")]
     [ApiConventionMethod(typeof(DefaultApiConventions), nameof(DefaultApiConventions.Post))]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PaintOutputDto>> Create([FromBody] PaintCreateDto newPaintDto)
     {
         var result = await _paintService.CreateAsync(newPaintDto);
         if (!result.IsSuccess)
         {
-            return BadRequest(new { Error = result.ErrorMessage });
+            return result.StatusCode == StatusCodes.Status409Conflict
+                ? Conflict(new { Error = result.ErrorMessage })
+                : BadRequest(new { Error = result.ErrorMessage });
         }
 
         return CreatedAtAction(nameof(Get), new { id = result.Data!.Id }, result.Data);

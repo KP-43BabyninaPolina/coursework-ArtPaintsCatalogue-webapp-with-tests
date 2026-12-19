@@ -8,6 +8,8 @@ public class DataModelContext : DbContext
 {
     public DbSet<Paint> Paints { get; set; }
     public DbSet<Brand> Brands { get; set;}
+    public DbSet<Pigment> Pigments { get; set; }
+    public DbSet<PaintIngredient> PaintIngredients { get; set; }
 
     public DataModelContext(DbContextOptions<DataModelContext> options) : base(options)
     {

@@ -47,6 +47,13 @@ namespace PaintCatalogue_WebAPI.Migrations
                             Country = "Ukraine",
                             Description = "High-quality paints for studying",
                             Name = "Rosa"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Country = "Ukraine",
+                            Description = "Seed brand without paints for UI testing",
+                            Name = "Selenium Seed Brand"
                         });
                 });
 
@@ -105,6 +112,114 @@ namespace PaintCatalogue_WebAPI.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.PaintIngredient", b =>
+                {
+                    b.Property<int>("PaintId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PigmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PaintId", "PigmentId");
+
+                    b.HasIndex("PaintId")
+                        .IsUnique()
+                        .HasFilter("\"IsPrimary\" = 1");
+
+                    b.HasIndex("PigmentId");
+
+                    b.ToTable("PaintIngredients", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            PaintId = 1,
+                            PigmentId = 1,
+                            IsPrimary = true
+                        });
+                });
+
+            modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.Pigment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsNatural")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Pigments", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "PB29",
+                            IsNatural = false,
+                            Name = "Ultramarine Blue"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "NBr901",
+                            IsNatural = true,
+                            Name = "Selenium Natural Brown"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "PB902",
+                            IsNatural = false,
+                            Name = "Selenium Synthetic Blue"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "NBr903",
+                            IsNatural = true,
+                            Name = "Selenium Natural Umber"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "PB904",
+                            IsNatural = false,
+                            Name = "Selenium Synthetic Red"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "NBr905",
+                            IsNatural = true,
+                            Name = "Selenium Natural Ochre"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "PY906",
+                            IsNatural = false,
+                            Name = "Selenium Synthetic Yellow"
+                        });
+                });
+
             modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.Paint", b =>
                 {
                     b.HasOne("PaintCatalogue_WebAPI.DataModel.Entities.Brand", "Brand")
@@ -116,9 +231,38 @@ namespace PaintCatalogue_WebAPI.Migrations
                     b.Navigation("Brand");
                 });
 
+            modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.PaintIngredient", b =>
+                {
+                    b.HasOne("PaintCatalogue_WebAPI.DataModel.Entities.Paint", "Paint")
+                        .WithMany("PaintIngredients")
+                        .HasForeignKey("PaintId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PaintCatalogue_WebAPI.DataModel.Entities.Pigment", "Pigment")
+                        .WithMany("PaintIngredients")
+                        .HasForeignKey("PigmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Paint");
+
+                    b.Navigation("Pigment");
+                });
+
             modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.Brand", b =>
                 {
                     b.Navigation("Paints");
+                });
+
+            modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.Paint", b =>
+                {
+                    b.Navigation("PaintIngredients");
+                });
+
+            modelBuilder.Entity("PaintCatalogue_WebAPI.DataModel.Entities.Pigment", b =>
+                {
+                    b.Navigation("PaintIngredients");
                 });
 #pragma warning restore 612, 618
         }
